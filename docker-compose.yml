@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/db:/data/db
+      - ./data/chroma:/data/chroma
+      - ${CLAUDE_CODE_DIR}:/sources/claude_code:ro
+      - ${OPENAI_EXPORT_DIR}:/sources/openai:ro
+      - ${ANTHROPIC_EXPORT_DIR}:/sources/anthropic:ro
+      - ${GEMINI_EXPORT_DIR}:/sources/gemini:ro
+    environment:
+      - DATABASE_URL=sqlite:////data/db/datamine.db
+      - VECTOR_DB_PATH=/data/chroma
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    restart: unless-stopped
+
+  frontend:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev -- --host"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  chroma_data:
